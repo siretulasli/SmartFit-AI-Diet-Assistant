@@ -40,6 +40,9 @@ export function renderNavbar(activePage = 'dashboard') {
                     ${navLinks}
                 </div>
                 <div class="navbar-user">
+                    <button id="theme-toggle" class="btn btn-ghost theme-toggle" title="${lang === 'tr' ? 'Tema Değiştir' : 'Toggle Theme'}">
+                        <span class="theme-icon">${localStorage.getItem('smartfit_theme') === 'dark' ? '☀️' : '🌙'}</span>
+                    </button>
                     <div class="lang-switch">
                         <button class="lang-btn ${lang === 'en' ? 'active' : ''}" data-lang="en">EN</button>
                         <button class="lang-btn ${lang === 'tr' ? 'active' : ''}" data-lang="tr">TR</button>
@@ -72,4 +75,29 @@ export function initNavbar() {
             window.location.reload();
         });
     });
+
+    // Theme toggle handler
+    document.getElementById('theme-toggle')?.addEventListener('click', () => {
+        const html = document.documentElement;
+        const currentTheme = html.dataset.theme;
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+
+        html.dataset.theme = newTheme;
+        localStorage.setItem('smartfit_theme', newTheme);
+
+        // Update icon
+        const icon = document.querySelector('.theme-icon');
+        if (icon) {
+            icon.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+        }
+    });
 }
+
+/**
+ * Initialize theme from localStorage (call on app startup)
+ */
+export function initTheme() {
+    const savedTheme = localStorage.getItem('smartfit_theme') || 'light';
+    document.documentElement.dataset.theme = savedTheme;
+}
+

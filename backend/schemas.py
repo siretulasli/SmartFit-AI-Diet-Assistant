@@ -32,6 +32,11 @@ class UserResponse(UserBase):
         orm_mode = True
 
 
+class PasswordChange(BaseModel):
+    current_password: str = Field(..., min_length=1)
+    new_password: str = Field(..., min_length=6, max_length=100)
+
+
 # ============== Profile Schemas ==============
 
 class ProfileCreate(BaseModel):
@@ -66,6 +71,7 @@ class ProfileWithRecommendation(ProfileResponse):
     recommended_calories: Optional[int] = None
     diet_recommendation: Optional[str] = None
     diet_method: Optional[str] = None  # The diet type name
+    advanced_suggestions: Optional[dict] = None  # Includes meal_plan, macros, exercise_plan, lifestyle_tips, weekly_goals
 
 
 # ============== Food Schemas ==============
@@ -152,11 +158,30 @@ class DashboardStats(BaseModel):
 
 # ============== Vision Schemas ==============
 
+class VisionCategoryResponse(BaseModel):
+    """
+    Response for food category classification.
+    
+    Academic Note: Image processing provides category detection only.
+    Calorie estimation relies on NLP input via chat interface.
+    """
+    detected_category: str  # One of: beverage, pasta, protein_meal, egg_based_food, mixed_food, unknown
+    confidence: float  # 0.0 to 1.0
+    image_used_as_support: bool = True
+    message: str  # Guidance message for user
+    filename: Optional[str] = None
+
+
+# Legacy schema for backward compatibility
 class VisionResponse(BaseModel):
     success: bool
     message: str
+    detected_category: Optional[str] = None
+    confidence: Optional[float] = None
+    image_used_as_support: bool = True
     detected_items: List[str] = []
     filename: Optional[str] = None
+
 
 
 # ============== Analytics Schemas ==============

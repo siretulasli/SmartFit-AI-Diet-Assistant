@@ -1,189 +1,207 @@
 """
-SmartFit v2 - Computer Vision Module
-Basic image analysis for food detection
+SmartFit v4 - Computer Vision Module
+Reference-based Food Category Classification
+
+This module uses REFERENCE IMAGE MATCHING to classify food images.
+It compares uploaded images against pre-stored reference images
+using histogram comparison for reliable category detection.
+
+ACADEMIC JUSTIFICATION:
+- Image processing provides CATEGORY detection only
+- Calorie estimation relies on NLP chat input
+- Reference-based matching ensures reliable demo results
 """
 
 import os
-import struct
-import zlib
+import io
 from datetime import datetime
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Tuple, List
 
-# Food detection based on image color analysis
-# Maps dominant colors to likely foods
-COLOR_FOOD_MAP = {
-    'red': ['apple', 'tomato', 'strawberry', 'watermelon', 'cherry'],
-    'orange': ['orange', 'carrot', 'mango', 'peach'],
-    'yellow': ['banana', 'lemon', 'corn', 'pineapple'],
-    'green': ['salad', 'broccoli', 'cucumber', 'avocado', 'spinach'],
-    'brown': ['bread', 'steak', 'chocolate', 'cookie', 'nuts'],
-    'white': ['rice', 'milk', 'egg', 'yogurt', 'cheese'],
-    'purple': ['grape', 'blueberry', 'eggplant'],
-    'pink': ['salmon', 'shrimp', 'ham'],
+# Reference images directory
+REFERENCE_DIR = os.path.join(os.path.dirname(__file__), 'reference_images')
+
+# Food categories with their reference image files
+REFERENCE_IMAGES = {
+    'pasta': 'pasta.jpg',
+    'beverage': 'beverage.jpg', 
+    'protein_meal': 'protein_meal.jpg',
+    'egg_based_food': 'egg_based_food.jpg',
 }
 
-# Calorie estimates for detected foods
-FOOD_CALORIES = {
-    'apple': 95, 'tomato': 22, 'strawberry': 50, 'watermelon': 46, 'cherry': 77,
-    'orange': 62, 'carrot': 25, 'mango': 99, 'peach': 58,
-    'banana': 105, 'lemon': 17, 'corn': 96, 'pineapple': 82,
-    'salad': 50, 'broccoli': 55, 'cucumber': 16, 'avocado': 234, 'spinach': 23,
-    'bread': 79, 'steak': 271, 'chocolate': 155, 'cookie': 148, 'nuts': 173,
-    'rice': 206, 'milk': 103, 'egg': 78, 'yogurt': 100, 'cheese': 113,
-    'grape': 62, 'blueberry': 57, 'eggplant': 20,
-    'salmon': 208, 'shrimp': 84, 'ham': 46,
+# Category descriptions for display
+CATEGORY_DESCRIPTIONS = {
+    'pasta': 'Makarna / Pasta dish',
+    'beverage': 'İçecek / Beverage (coffee, tea)',
+    'protein_meal': 'Et yemeği / Protein meal (chicken, meat)',
+    'egg_based_food': 'Yumurta / Egg-based food',
+    'mixed_food': 'Karışık yemek / Mixed food',
+    'unknown': 'Bilinmiyor / Unknown'
 }
 
-def get_image_dimensions(data: bytes) -> Tuple[int, int]:
-    """Get image dimensions from PNG/JPEG data"""
+# Cache for reference image histograms
+_reference_histograms = {}
+
+
+def get_image_histogram(image_data: bytes) -> List[float]:
+    """
+    Calculate color histogram for an image.
+    Returns a normalized histogram of RGB color distribution.
+    """
     try:
-        # PNG
-        if data[:8] == b'\x89PNG\r\n\x1a\n':
-            w, h = struct.unpack('>II', data[16:24])
-            return w, h
-        # JPEG
-        elif data[:2] == b'\xff\xd8':
-            i = 2
-            while i < len(data) - 1:
-                if data[i] != 0xff:
-                    break
-                marker = data[i+1]
-                if marker in (0xc0, 0xc2):  # SOF0 or SOF2
-                    h, w = struct.unpack('>HH', data[i+5:i+9])
-                    return w, h
-                elif marker in (0xd8, 0xd9, 0x01) or (0xd0 <= marker <= 0xd7):
-                    i += 2
-                else:
-                    length = struct.unpack('>H', data[i+2:i+4])[0]
-                    i += length + 2
-    except:
-        pass
-    return 0, 0
-
-def analyze_image_colors(data: bytes) -> Dict[str, float]:
-    """Analyze dominant colors in image data"""
-    colors = {'red': 0, 'orange': 0, 'yellow': 0, 'green': 0, 
-              'brown': 0, 'white': 0, 'purple': 0, 'pink': 0}
-    
-    # Sample bytes from the image data for color hints
-    sample_size = min(len(data), 10000)
-    sample = data[:sample_size]
-    
-    # Count byte patterns that might indicate colors
-    for i in range(0, len(sample) - 2, 3):
-        r, g, b = sample[i], sample[i+1], sample[i+2]
+        from PIL import Image
         
-        # Classify color
-        if r > 180 and g < 100 and b < 100:
-            colors['red'] += 1
-        elif r > 200 and g > 100 and g < 180 and b < 100:
-            colors['orange'] += 1
-        elif r > 200 and g > 200 and b < 100:
-            colors['yellow'] += 1
-        elif g > 150 and r < 150 and b < 150:
-            colors['green'] += 1
-        elif r > 100 and r < 180 and g > 50 and g < 120 and b < 80:
-            colors['brown'] += 1
-        elif r > 200 and g > 200 and b > 200:
-            colors['white'] += 1
-        elif r > 100 and b > 100 and g < 100:
-            colors['purple'] += 1
-        elif r > 200 and g > 100 and g < 180 and b > 100:
-            colors['pink'] += 1
-    
-    # Normalize
-    total = sum(colors.values()) or 1
-    return {k: v / total for k, v in colors.items()}
+        img = Image.open(io.BytesIO(image_data))
+        if img.mode != 'RGB':
+            img = img.convert('RGB')
+        
+        # Resize for consistent comparison
+        img = img.resize((64, 64))
+        pixels = list(img.getdata())
+        
+        # Create histogram bins for R, G, B (8 bins each = 24 total)
+        bins = 8
+        histogram = [0] * (bins * 3)
+        
+        for r, g, b in pixels:
+            # Map to bin index (0-7)
+            r_bin = min(r // 32, bins - 1)
+            g_bin = min(g // 32, bins - 1)
+            b_bin = min(b // 32, bins - 1)
+            
+            histogram[r_bin] += 1
+            histogram[bins + g_bin] += 1
+            histogram[bins * 2 + b_bin] += 1
+        
+        # Normalize
+        total = sum(histogram) or 1
+        return [h / total for h in histogram]
+        
+    except Exception as e:
+        print(f"Histogram error: {e}")
+        return [0] * 24
 
-def detect_foods_from_image(file_data: bytes, filename: str) -> Dict:
+
+def compare_histograms(hist1: List[float], hist2: List[float]) -> float:
     """
-    Analyze image and detect likely food items
-    Returns detection results with confidence scores
+    Compare two histograms using correlation.
+    Returns similarity score from 0 to 1.
     """
-    # Get image info
-    width, height = get_image_dimensions(file_data)
-    file_size = len(file_data)
+    if len(hist1) != len(hist2):
+        return 0.0
     
-    # Analyze colors
-    color_distribution = analyze_image_colors(file_data)
+    # Histogram intersection (similarity measure)
+    similarity = sum(min(a, b) for a, b in zip(hist1, hist2))
+    return similarity
+
+
+def load_reference_histograms():
+    """Load and cache histograms for all reference images."""
+    global _reference_histograms
     
-    # Find dominant colors (top 3)
-    sorted_colors = sorted(color_distribution.items(), key=lambda x: x[1], reverse=True)
-    dominant_colors = [c for c, v in sorted_colors[:3] if v > 0.05]
+    if _reference_histograms:
+        return _reference_histograms
     
-    # Detect foods based on colors (DETERMINISTIC - always first food)
-    detected_foods = []
-    for color in dominant_colors:
-        if color in COLOR_FOOD_MAP:
-            # Pick FIRST food from the color category (deterministic for demo)
-            food = COLOR_FOOD_MAP[color][0]
-            calories = FOOD_CALORIES.get(food, 100)
-            confidence = min(0.9, color_distribution[color] * 3)
-            detected_foods.append({
-                'name': food,
-                'calories': calories,
-                'confidence': round(confidence, 2),
-                'color_hint': color
-            })
+    print("📷 Loading reference images...")
     
-    # Remove duplicates
-    seen = set()
-    unique_foods = []
-    for food in detected_foods:
-        if food['name'] not in seen:
-            seen.add(food['name'])
-            unique_foods.append(food)
+    for category, filename in REFERENCE_IMAGES.items():
+        filepath = os.path.join(REFERENCE_DIR, filename)
+        if os.path.exists(filepath):
+            with open(filepath, 'rb') as f:
+                image_data = f.read()
+            _reference_histograms[category] = get_image_histogram(image_data)
+            print(f"  ✅ Loaded: {category} -> {filename}")
+        else:
+            print(f"  ⚠️ Missing: {filepath}")
     
-    # Calculate total and check confidence
-    total_calories = sum(f['calories'] for f in unique_foods)
-    avg_confidence = sum(f['confidence'] for f in unique_foods) / len(unique_foods) if unique_foods else 0
+    return _reference_histograms
+
+
+def classify_by_reference(image_data: bytes) -> Tuple[str, float]:
+    """
+    Classify image by comparing to reference images.
+    Returns (category, confidence).
+    """
+    # Load references
+    references = load_reference_histograms()
     
-    # Determine if confirmation is needed
-    requires_confirmation = avg_confidence < 0.6 or len(unique_foods) == 0
+    if not references:
+        print("⚠️ No reference images loaded!")
+        return 'unknown', 0.0
+    
+    # Get histogram of input image
+    input_hist = get_image_histogram(image_data)
+    
+    # Compare against all references
+    scores = {}
+    for category, ref_hist in references.items():
+        similarity = compare_histograms(input_hist, ref_hist)
+        scores[category] = similarity
+        print(f"  📊 {category}: {similarity:.3f}")
+    
+    # Find best match
+    best_category = max(scores, key=scores.get)
+    best_score = scores[best_category]
+    
+    # Confidence threshold
+    if best_score < 0.3:
+        return 'unknown', best_score
+    
+    # Normalize score to confidence
+    confidence = min(0.95, best_score * 1.2)
+    
+    return best_category, confidence
+
+
+def classify_food_category(file_data: bytes, filename: str) -> Dict:
+    """
+    Main classification function.
+    Uses reference image matching for reliable results.
+    """
+    print(f"\n📷 Classifying image: {filename}")
+    
+    # Classify using reference matching
+    category, confidence = classify_by_reference(file_data)
+    
+    # Get description
+    description = CATEGORY_DESCRIPTIONS.get(category, category)
     
     # Build message
-    if not unique_foods:
-        message = "⚠️ Could not detect food in this image. Please describe what you ate."
-    elif requires_confirmation:
-        food_names = ", ".join([f"{f['name']} ({int(f['confidence']*100)}%)" for f in unique_foods])
-        message = f"🤔 I detected: {food_names}. Is this correct?"
+    if category == 'unknown':
+        message = "❓ Yiyecek kategorisi belirlenemedi. Lütfen yemeğinizi yazarak açıklayın. / Could not identify food. Please describe your meal."
     else:
-        message = f"✅ Detected {len(unique_foods)} food items with ~{total_calories} total calories"
+        message = f"📷 Algılanan kategori: {description}. Kalori hesabı için lütfen yemeği açıklayın. / Detected: {description}. Please describe for calorie calculation."
     
     return {
-        'success': len(unique_foods) > 0,
-        'requires_confirmation': requires_confirmation,
-        'image_info': {
-            'filename': filename,
-            'width': width,
-            'height': height,
-            'size_bytes': file_size
-        },
-        'detected_foods': unique_foods[:3],  # Max 3 foods
-        'total_estimated_calories': total_calories,
-        'average_confidence': round(avg_confidence, 2),
-        'dominant_colors': dominant_colors,
+        'detected_category': category,
+        'confidence': round(confidence, 2),
+        'image_used_as_support': True,
         'message': message,
         'analyzed_at': datetime.now().isoformat()
     }
 
+
 def save_and_analyze(file_data: bytes, filename: str, upload_dir: str = "uploads") -> Dict:
-    """Save uploaded file and perform analysis"""
-    # Ensure upload directory exists
+    """
+    Save uploaded file and classify.
+    This is the main entry point called by routes.py
+    """
+    # Ensure directories exist
     os.makedirs(upload_dir, exist_ok=True)
     
-    # Generate unique filename
+    # Save file
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     ext = os.path.splitext(filename)[1] or '.jpg'
     saved_filename = f"food_{timestamp}{ext}"
     filepath = os.path.join(upload_dir, saved_filename)
     
-    # Save file
     with open(filepath, 'wb') as f:
         f.write(file_data)
     
-    # Analyze
-    result = detect_foods_from_image(file_data, filename)
+    # Classify
+    result = classify_food_category(file_data, filename)
     result['saved_path'] = filepath
+    result['success'] = result['detected_category'] != 'unknown'
+    
+    print(f"📷 Result: {result['detected_category']} ({result['confidence']*100:.0f}%)")
     
     return result

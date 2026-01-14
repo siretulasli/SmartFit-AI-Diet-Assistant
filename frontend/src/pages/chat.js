@@ -6,6 +6,7 @@ import { requireAuth, getUserId, getLang } from '../auth.js';
 import { t } from '../i18n.js';
 import { showToast } from '../main.js';
 import { renderNavbar, initNavbar } from '../components/navbar.js';
+import { renderSidebar, initSidebar } from '../components/sidebar.js';
 
 // Quick Food Input Button Configuration
 // Easy to extend - just add new entries
@@ -74,9 +75,12 @@ export function renderChatPage() {
     if (!requireAuth()) return '';
     const lang = getLang();
     return `
-        <div class="chat-page">
-            ${renderNavbar('chat')}
-            <div class="chat-container">
+        <div class="app-layout">
+            ${renderSidebar('chat')}
+            <div class="main-content">
+                <div class="chat-page">
+                    ${renderNavbar('chat')}
+                    <div class="chat-container">
                 <div class="chat-header">
                     <h1 class="chat-title"><span class="chat-status"></span>${t('chat.title')}</h1>
                     <p class="chat-subtitle">${t('chat.subtitle')}</p>
@@ -103,13 +107,16 @@ export function renderChatPage() {
                 </div>
             </div>
         </div>
+        </div>
+        </div>
     `;
 }
 
 export function initChatPage() {
     const userId = getUserId();
     if (!userId) return;
-    initNavbar(); // Use shared navbar initialization
+    initNavbar();
+    initSidebar();
     const chatInput = document.getElementById('chat-input');
     const sendBtn = document.getElementById('chat-send-btn');
     const imageUpload = document.getElementById('image-upload');
@@ -160,19 +167,55 @@ async function handleImageUpload(e) {
     const userId = getUserId();
     const file = e.target.files[0];
     if (!file) return;
+    const lang = getLang();
+
     addMessage('user', `📷 ${file.name}`);
     const typingId = addTypingIndicator();
+
     try {
         const response = await visionAPI.analyzeAndLog(userId, file);
         removeTypingIndicator(typingId);
-        addMessage('assistant', `✅ ${response.message}`, true);
+
+        // Build response message with category info
+        let html = `<p>${response.message}</p>`;
+
+        // Show detected category with confidence if available
+        if (response.detected_category && response.detected_category !== 'unknown') {
+            const confidencePercent = Math.round((response.confidence || 0) * 100);
+            html += `<div class="detected-foods" style="margin-top:0.5rem;">`;
+            html += `<div class="detected-foods-title">📷 ${lang === 'tr' ? 'Algılanan Kategori' : 'Detected Category'}</div>`;
+            html += `<div class="detected-food-item">`;
+            html += `<span class="detected-food-name">${response.detected_category.replace('_', ' ')}</span>`;
+            html += `<span class="detected-food-cal">${confidencePercent}% ${lang === 'tr' ? 'güven' : 'confidence'}</span>`;
+            html += `</div></div>`;
+
+            // Pre-fill chat input with category hint
+            const chatInput = document.getElementById('chat-input');
+            if (chatInput) {
+                const categoryHints = {
+                    'beverage': lang === 'tr' ? 'Bir fincan kahve içtim' : 'I drank a cup of coffee',
+                    'pasta': lang === 'tr' ? 'Bir porsiyon makarna yedim' : 'I ate a portion of pasta',
+                    'protein_meal': lang === 'tr' ? 'Tavuk veya et yedim' : 'I ate chicken or meat',
+                    'egg_based_food': lang === 'tr' ? 'Yumurta yedim' : 'I ate eggs',
+                    'mixed_food': lang === 'tr' ? 'Karışık yemek yedim' : 'I ate a mixed meal'
+                };
+                chatInput.value = categoryHints[response.detected_category] || '';
+                chatInput.focus();
+            }
+        }
+
+        addMessage('assistant', html, true);
         showToast(t('chat.imageUploaded'), 'success');
+
     } catch (err) {
         removeTypingIndicator(typingId);
-        addMessage('assistant', 'Image analysis failed.');
+        addMessage('assistant', lang === 'tr'
+            ? '❌ Görüntü analizi başarısız oldu. Lütfen yemeğinizi yazarak açıklayın.'
+            : '❌ Image analysis failed. Please describe your meal by typing.');
     }
     e.target.value = '';
 }
+
 
 function addMessage(type, content, isHtml = false) {
     const container = document.getElementById('chat-messages');

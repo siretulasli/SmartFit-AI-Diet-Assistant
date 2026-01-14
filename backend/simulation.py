@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from database import get_db
 from ml_recommender import rule_based_recommendation, calculate_bmi, get_bmi_category, DIET_TYPES
 
-router = APIRouter(prefix="/api/simulate", tags=["Simulation Mode"])
+router = APIRouter(prefix="/simulate", tags=["Simulation Mode"])
 
 
 # ============== Schemas ==============

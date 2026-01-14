@@ -24,7 +24,8 @@ async function request(url, options = {}) {
 export const authAPI = {
     register: (fullName, email, password) => request(`${API_BASE}/auth/register`, { method: 'POST', body: JSON.stringify({ full_name: fullName, email, password }) }),
     login: (email, password) => request(`${API_BASE}/auth/login`, { method: 'POST', body: JSON.stringify({ email, password }) }),
-    getUser: (userId) => request(`${API_BASE}/auth/user/${userId}`)
+    getUser: (userId) => request(`${API_BASE}/auth/user/${userId}`),
+    changePassword: (userId, currentPassword, newPassword) => request(`${API_BASE}/auth/change-password/${userId}`, { method: 'POST', body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }) })
 };
 
 export const dashboardAPI = {
@@ -65,13 +66,27 @@ export const visionAPI = {
         return response.json();
     },
     analyzeAndLog: async (userId, file) => {
+        console.log('📷 Uploading image for user:', userId, 'file:', file.name);
         const formData = new FormData();
         formData.append('file', file);
-        const response = await fetch(`${API_BASE}/vision/analyze/${userId}`, { method: 'POST', body: formData });
-        if (!response.ok) throw new Error('Vision API failed');
-        return response.json();
+        try {
+            const response = await fetch(`${API_BASE}/vision/analyze/${userId}`, { method: 'POST', body: formData });
+            console.log('📷 Response status:', response.status);
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.error('📷 Error response:', errorText);
+                throw new Error('Vision API failed');
+            }
+            const data = await response.json();
+            console.log('📷 Response data:', data);
+            return data;
+        } catch (err) {
+            console.error('📷 API error:', err);
+            throw err;
+        }
     }
 };
+
 
 export const healthAPI = {
     check: () => request(`${API_BASE}/health`)

@@ -5,6 +5,7 @@ import { requireAuth, getLang } from '../auth.js';
 import { t } from '../i18n.js';
 import { recipes, getRecipesByCategory } from '../recipes.js';
 import { renderNavbar, initNavbar } from '../components/navbar.js';
+import { renderSidebar, initSidebar } from '../components/sidebar.js';
 
 let currentCategory = 'all';
 let selectedRecipe = null;
@@ -13,8 +14,11 @@ export function renderRecipesPage() {
     if (!requireAuth()) return '';
     const lang = getLang();
     return `
-        ${renderNavbar('recipes')}
-        <main class="recipes-page">
+        <div class="app-layout">
+            ${renderSidebar('recipes')}
+            <div class="main-content">
+                ${renderNavbar('recipes')}
+                <main class="recipes-page">
             <header class="recipes-header">
                 <h1 class="recipes-title">${t('recipes.title')}</h1>
                 <p class="recipes-subtitle">${t('recipes.subtitle')}</p>
@@ -27,13 +31,16 @@ export function renderRecipesPage() {
                 <button class="category-btn" data-category="dessert">${t('recipes.dessert')}</button>
             </div>
             <div id="recipes-grid" class="recipes-grid"></div>
-        </main>
+                </main>
+            </div>
+        </div>
         <div id="recipe-modal" class="modal-overlay hidden"></div>
     `;
 }
 
 export function initRecipesPage() {
-    initNavbar(); // Use shared navbar initialization
+    initNavbar();
+    initSidebar();
     document.querySelectorAll('.category-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));

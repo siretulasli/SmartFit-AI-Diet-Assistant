@@ -7,6 +7,7 @@ import { t, getRandomQuote, getFitnessTips } from '../i18n.js';
 import { getRecipePreview } from '../recipes.js';
 import { showToast } from '../main.js';
 import { renderNavbar, initNavbar } from '../components/navbar.js';
+import { renderSidebar, initSidebar } from '../components/sidebar.js';
 
 const API_BASE = '/api';
 
@@ -20,8 +21,11 @@ export function renderDashboardPage() {
     const previewRecipes = getRecipePreview();
 
     return `
-        ${renderNavbar('dashboard')}
-        <main class="dashboard">
+        <div class="app-layout">
+            ${renderSidebar('dashboard')}
+            <div class="main-content">
+                ${renderNavbar('dashboard')}
+                <main class="dashboard">
             <header class="dashboard-header">
                 <h1 class="dashboard-welcome">${t('dashboard.hello')}, ${userName.split(' ')[0]}! 👋</h1>
                 <p class="dashboard-date">${today}</p>
@@ -110,8 +114,11 @@ export function renderDashboardPage() {
                         <div id="water-logs" class="meals-list mt-6"></div>
                     </div>
                 </div>
+                    </div>
+                </div>
+            </main>
             </div>
-        </main>
+        </div>
     `;
 }
 
@@ -119,6 +126,7 @@ export function initDashboardPage() {
     const userId = getUserId();
     if (!userId) return;
     initNavbar(); // Use shared navbar initialization
+    initSidebar(); // Initialize sidebar
     loadDashboardData(userId);
     loadDietRecommendation(userId);
     loadAnalytics(userId);

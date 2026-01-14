@@ -34,7 +34,10 @@ const translations = {
             invalidCredentials: "Invalid email or password",
             emailExists: "Email already registered",
             fillAllFields: "Please fill in all fields",
-            accountCreated: "Account created successfully!"
+            accountCreated: "Account created successfully!",
+            forgotPassword: "Forgot Password?",
+            forgotPasswordInfo: "Please contact support to reset your password.",
+            close: "Close"
         },
         dashboard: {
             hello: "Hello",
@@ -116,7 +119,14 @@ const translations = {
             bmiCategory: "Category",
             dailyCalories: "Daily Calories",
             recommendation: "Personalized Recommendation",
-            noDietRec: "Complete your profile for personalized diet recommendations"
+            noDietRec: "Complete your profile for personalized diet recommendations",
+            changePassword: "Change Password",
+            currentPassword: "Current Password",
+            newPassword: "New Password",
+            confirmNewPassword: "Confirm New Password",
+            passwordChanged: "Password changed successfully!",
+            passwordsDoNotMatch: "Passwords do not match",
+            wrongPassword: "Current password is incorrect"
         },
         profile: {
             height: "Height",
@@ -237,7 +247,10 @@ const translations = {
             invalidCredentials: "Geçersiz e-posta veya şifre",
             emailExists: "Bu e-posta zaten kayıtlı",
             fillAllFields: "Lütfen tüm alanları doldurun",
-            accountCreated: "Hesap başarıyla oluşturuldu!"
+            accountCreated: "Hesap başarıyla oluşturuldu!",
+            forgotPassword: "Şifremi Unuttum?",
+            forgotPasswordInfo: "Şifrenizi sıfırlamak için destek ile iletişime geçin.",
+            close: "Kapat"
         },
         dashboard: {
             hello: "Merhaba",
@@ -319,7 +332,14 @@ const translations = {
             bmiCategory: "Kategori",
             dailyCalories: "Günlük Kalori",
             recommendation: "Kişisel Öneri",
-            noDietRec: "Kişiselleştirilmiş diyet önerileri için profilinizi tamamlayın"
+            noDietRec: "Kişiselleştirilmiş diyet önerileri için profilinizi tamamlayın",
+            changePassword: "Şifre Değiştir",
+            currentPassword: "Mevcut Şifre",
+            newPassword: "Yeni Şifre",
+            confirmNewPassword: "Yeni Şifre Tekrar",
+            passwordChanged: "Şifre başarıyla değiştirildi!",
+            passwordsDoNotMatch: "Şifreler eşleşmiyor",
+            wrongPassword: "Mevcut şifre yanlış"
         },
         profile: {
             height: "Boy",

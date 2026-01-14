@@ -202,6 +202,212 @@ def generate_diet_recommendation(profile: UserProfile, bmi_category: str, lang: 
     return (diet_name, " ".join(recommendations))
 
 
+def generate_advanced_suggestions(profile: UserProfile, bmi_category: str, daily_calories: int, lang: str = 'en') -> dict:
+    """Generate advanced personalized suggestions including meal plans, macros, exercise, etc."""
+    
+    suggestions = {
+        "meal_plan": [],
+        "macros": {},
+        "exercise_plan": [],
+        "lifestyle_tips": [],
+        "weekly_goals": []
+    }
+    
+    # Calculate macros based on goal
+    protein_per_kg = 1.6 if profile.goal == 'gain_muscle' else (1.2 if profile.goal == 'lose_weight' else 1.0)
+    protein_g = int(profile.weight * protein_per_kg) if profile.weight else 80
+    
+    if profile.goal == 'lose_weight':
+        carb_percent = 0.30
+        fat_percent = 0.35
+    elif profile.goal == 'gain_muscle':
+        carb_percent = 0.45
+        fat_percent = 0.25
+    else:
+        carb_percent = 0.40
+        fat_percent = 0.30
+    
+    protein_calories = protein_g * 4
+    remaining_calories = daily_calories - protein_calories
+    carb_g = int((remaining_calories * carb_percent) / 4)
+    fat_g = int((remaining_calories * fat_percent) / 9)
+    
+    suggestions["macros"] = {
+        "protein": protein_g,
+        "carbs": carb_g,
+        "fat": fat_g,
+        "fiber": 25 if profile.gender == 'female' else 38
+    }
+    
+    # Meal plan suggestions based on diet type and goal
+    if lang == 'tr':
+        if profile.goal == 'lose_weight':
+            suggestions["meal_plan"] = [
+                {"time": "07:00-08:00", "meal": "Kahvaltı", "suggestion": f"2 yumurta + 1 dilim tam buğday ekmeği + sebze ({int(daily_calories*0.25)} kcal)"},
+                {"time": "10:00", "meal": "Ara Öğün", "suggestion": "1 avuç badem + 1 elma"},
+                {"time": "12:30-13:30", "meal": "Öğle", "suggestion": f"150g ızgara tavuk + salata + yarım porsiyon pilav ({int(daily_calories*0.30)} kcal)"},
+                {"time": "16:00", "meal": "Ara Öğün", "suggestion": "1 kase yoğurt + 1 yemek kaşığı chia tohumu"},
+                {"time": "19:00-20:00", "meal": "Akşam", "suggestion": f"150g balık + buharda sebzeler ({int(daily_calories*0.25)} kcal)"}
+            ]
+        elif profile.goal == 'gain_muscle':
+            suggestions["meal_plan"] = [
+                {"time": "07:00", "meal": "Kahvaltı", "suggestion": f"4 yumurta beyazı + 2 tam yumurta + yulaf ezmesi ({int(daily_calories*0.25)} kcal)"},
+                {"time": "10:00", "meal": "Ara Öğün", "suggestion": "Protein shake + muz"},
+                {"time": "13:00", "meal": "Öğle", "suggestion": f"200g tavuk göğsü + tam pirinç + brokoli ({int(daily_calories*0.30)} kcal)"},
+                {"time": "16:00", "meal": "Antrenman Öncesi", "suggestion": "1 avuç kuruyemiş + 1 muz"},
+                {"time": "18:30", "meal": "Antrenman Sonrası", "suggestion": "Protein shake + hızlı karbonhidrat"},
+                {"time": "20:00", "meal": "Akşam", "suggestion": f"200g kırmızı et + tatlı patates + sebze ({int(daily_calories*0.25)} kcal)"}
+            ]
+        else:
+            suggestions["meal_plan"] = [
+                {"time": "08:00", "meal": "Kahvaltı", "suggestion": f"Yulaf ezmesi + meyve + yoğurt ({int(daily_calories*0.25)} kcal)"},
+                {"time": "12:30", "meal": "Öğle", "suggestion": f"Izgara protein + tam tahıllar + sebze ({int(daily_calories*0.35)} kcal)"},
+                {"time": "15:30", "meal": "Ara Öğün", "suggestion": "Meyve + bir avuç fındık"},
+                {"time": "19:30", "meal": "Akşam", "suggestion": f"Yağsız protein + sebze ağırlıklı ({int(daily_calories*0.30)} kcal)"}
+            ]
+        
+        # Exercise plan
+        if profile.activity_level in ['sedentary', 'light']:
+            suggestions["exercise_plan"] = [
+                {"day": "Pazartesi", "activity": "30 dk yürüyüş + 15 dk esneme", "focus": "Kardio"},
+                {"day": "Çarşamba", "activity": "20 dk küçük ağırlıklar + 20 dk yürüyüş", "focus": "Güç"},
+                {"day": "Cuma", "activity": "30 dk yüzme veya bisiklet", "focus": "Kardio"},
+                {"day": "Pazar", "activity": "45 dk doğa yürüyüşü", "focus": "Aktif Dinlenme"}
+            ]
+        elif profile.goal == 'gain_muscle':
+            suggestions["exercise_plan"] = [
+                {"day": "Pazartesi", "activity": "Göğüs + Triceps (45 dk)", "focus": "Push"},
+                {"day": "Salı", "activity": "Sırt + Biceps (45 dk)", "focus": "Pull"},
+                {"day": "Çarşamba", "activity": "Dinlenme veya hafif kardio", "focus": "Recovery"},
+                {"day": "Perşembe", "activity": "Bacak + Omuz (50 dk)", "focus": "Legs"},
+                {"day": "Cuma", "activity": "Full Body + Core (40 dk)", "focus": "Full Body"},
+                {"day": "Cumartesi/Pazar", "activity": "Aktif dinlenme", "focus": "Recovery"}
+            ]
+        else:
+            suggestions["exercise_plan"] = [
+                {"day": "Pazartesi", "activity": "HIIT 25 dk + Core 10 dk", "focus": "Kardio"},
+                {"day": "Salı", "activity": "Üst vücut güç antrenmanı (35 dk)", "focus": "Güç"},
+                {"day": "Çarşamba", "activity": "30 dk koşu veya yüzme", "focus": "Kardio"},
+                {"day": "Perşembe", "activity": "Alt vücut güç antrenmanı (35 dk)", "focus": "Güç"},
+                {"day": "Cuma", "activity": "Yoga veya Pilates (40 dk)", "focus": "Esneklik"},
+                {"day": "Cumartesi", "activity": "Outdoor aktivite (bisiklet, yürüyüş)", "focus": "Aktif Dinlenme"}
+            ]
+        
+        # Lifestyle tips
+        suggestions["lifestyle_tips"] = [
+            "💤 Her gece 7-8 saat uyku alın - kas onarımı ve metabolizma için kritik",
+            "💧 Günde en az 2-3 litre su için (vücut ağırlığı x 30ml)",
+            "🧘 Stres yönetimi için günde 10 dk meditasyon veya derin nefes egzersizi yapın",
+            "⏰ Öğün saatlerinizi düzenli tutun - metabolizma düzenliliği için önemli"
+        ]
+        
+        # Weekly goals
+        if profile.goal == 'lose_weight':
+            suggestions["weekly_goals"] = [
+                f"🎯 Haftalık kalori hedefi: {daily_calories * 7:,} kcal",
+                "📉 Hedef: Haftada 0.5-1 kg kayıp",
+                "🚶 Günde minimum 8,000 adım",
+                "🥗 Haftada en az 5 gün ev yemeği"
+            ]
+        elif profile.goal == 'gain_muscle':
+            suggestions["weekly_goals"] = [
+                f"🎯 Haftalık kalori hedefi: {daily_calories * 7:,} kcal",
+                "📈 Hedef: Haftada 0.25-0.5 kg kas kazanımı",
+                "💪 Haftada 4-5 gün antrenman",
+                f"🥩 Günlük protein hedefi: {protein_g}g"
+            ]
+        else:
+            suggestions["weekly_goals"] = [
+                f"🎯 Günlük kalori hedefi: {daily_calories:,} kcal",
+                "⚖️ Hedef: Ağırlığı koruma",
+                "🏃 Haftada 150 dk orta yoğunlukta kardio",
+                "🌿 5 porsiyon meyve-sebze tüketimi"
+            ]
+    else:
+        # English suggestions
+        if profile.goal == 'lose_weight':
+            suggestions["meal_plan"] = [
+                {"time": "07:00-08:00", "meal": "Breakfast", "suggestion": f"2 eggs + 1 slice whole wheat bread + vegetables ({int(daily_calories*0.25)} kcal)"},
+                {"time": "10:00", "meal": "Snack", "suggestion": "Handful of almonds + 1 apple"},
+                {"time": "12:30-13:30", "meal": "Lunch", "suggestion": f"150g grilled chicken + salad + half portion rice ({int(daily_calories*0.30)} kcal)"},
+                {"time": "16:00", "meal": "Snack", "suggestion": "1 cup yogurt + 1 tbsp chia seeds"},
+                {"time": "19:00-20:00", "meal": "Dinner", "suggestion": f"150g fish + steamed vegetables ({int(daily_calories*0.25)} kcal)"}
+            ]
+        elif profile.goal == 'gain_muscle':
+            suggestions["meal_plan"] = [
+                {"time": "07:00", "meal": "Breakfast", "suggestion": f"4 egg whites + 2 whole eggs + oatmeal ({int(daily_calories*0.25)} kcal)"},
+                {"time": "10:00", "meal": "Snack", "suggestion": "Protein shake + banana"},
+                {"time": "13:00", "meal": "Lunch", "suggestion": f"200g chicken breast + brown rice + broccoli ({int(daily_calories*0.30)} kcal)"},
+                {"time": "16:00", "meal": "Pre-Workout", "suggestion": "Handful of nuts + 1 banana"},
+                {"time": "18:30", "meal": "Post-Workout", "suggestion": "Protein shake + fast carbs"},
+                {"time": "20:00", "meal": "Dinner", "suggestion": f"200g beef + sweet potato + vegetables ({int(daily_calories*0.25)} kcal)"}
+            ]
+        else:
+            suggestions["meal_plan"] = [
+                {"time": "08:00", "meal": "Breakfast", "suggestion": f"Oatmeal + fruit + yogurt ({int(daily_calories*0.25)} kcal)"},
+                {"time": "12:30", "meal": "Lunch", "suggestion": f"Grilled protein + whole grains + vegetables ({int(daily_calories*0.35)} kcal)"},
+                {"time": "15:30", "meal": "Snack", "suggestion": "Fruit + handful of nuts"},
+                {"time": "19:30", "meal": "Dinner", "suggestion": f"Lean protein + vegetable-focused ({int(daily_calories*0.30)} kcal)"}
+            ]
+        
+        # Exercise plan
+        if profile.activity_level in ['sedentary', 'light']:
+            suggestions["exercise_plan"] = [
+                {"day": "Monday", "activity": "30 min walk + 15 min stretching", "focus": "Cardio"},
+                {"day": "Wednesday", "activity": "20 min light weights + 20 min walk", "focus": "Strength"},
+                {"day": "Friday", "activity": "30 min swimming or cycling", "focus": "Cardio"},
+                {"day": "Sunday", "activity": "45 min nature walk", "focus": "Active Recovery"}
+            ]
+        elif profile.goal == 'gain_muscle':
+            suggestions["exercise_plan"] = [
+                {"day": "Monday", "activity": "Chest + Triceps (45 min)", "focus": "Push"},
+                {"day": "Tuesday", "activity": "Back + Biceps (45 min)", "focus": "Pull"},
+                {"day": "Wednesday", "activity": "Rest or light cardio", "focus": "Recovery"},
+                {"day": "Thursday", "activity": "Legs + Shoulders (50 min)", "focus": "Legs"},
+                {"day": "Friday", "activity": "Full Body + Core (40 min)", "focus": "Full Body"},
+                {"day": "Sat/Sun", "activity": "Active recovery", "focus": "Recovery"}
+            ]
+        else:
+            suggestions["exercise_plan"] = [
+                {"day": "Monday", "activity": "HIIT 25 min + Core 10 min", "focus": "Cardio"},
+                {"day": "Tuesday", "activity": "Upper body strength (35 min)", "focus": "Strength"},
+                {"day": "Wednesday", "activity": "30 min run or swim", "focus": "Cardio"},
+                {"day": "Thursday", "activity": "Lower body strength (35 min)", "focus": "Strength"},
+                {"day": "Friday", "activity": "Yoga or Pilates (40 min)", "focus": "Flexibility"},
+                {"day": "Saturday", "activity": "Outdoor activity (cycling, hiking)", "focus": "Active Recovery"}
+            ]
+        
+        suggestions["lifestyle_tips"] = [
+            "💤 Get 7-8 hours of sleep each night - critical for muscle repair and metabolism",
+            "💧 Drink at least 2-3 liters of water daily (body weight x 30ml)",
+            "🧘 Practice 10 min meditation or deep breathing for stress management",
+            "⏰ Keep meal times consistent - important for metabolic regularity"
+        ]
+        
+        if profile.goal == 'lose_weight':
+            suggestions["weekly_goals"] = [
+                f"🎯 Weekly calorie target: {daily_calories * 7:,} kcal",
+                "📉 Target: 0.5-1 kg loss per week",
+                "🚶 Minimum 8,000 steps daily",
+                "🥗 Home-cooked meals at least 5 days/week"
+            ]
+        elif profile.goal == 'gain_muscle':
+            suggestions["weekly_goals"] = [
+                f"🎯 Weekly calorie target: {daily_calories * 7:,} kcal",
+                "📈 Target: 0.25-0.5 kg muscle gain per week",
+                "💪 Train 4-5 days per week",
+                f"🥩 Daily protein target: {protein_g}g"
+            ]
+        else:
+            suggestions["weekly_goals"] = [
+                f"🎯 Daily calorie target: {daily_calories:,} kcal",
+                "⚖️ Target: Maintain weight",
+                "🏃 150 min moderate cardio per week",
+                "🌿 5 servings of fruits/vegetables daily"
+            ]
+    
+    return suggestions
+
 
 @router.post("/{user_id}", response_model=ProfileWithRecommendation, status_code=status.HTTP_201_CREATED)
 def create_profile(user_id: int, profile_data: ProfileCreate, db: Session = Depends(get_db)):
@@ -237,6 +443,7 @@ def create_profile(user_id: int, profile_data: ProfileCreate, db: Session = Depe
     bmr = calculate_bmr(profile)
     recommended_calories = profile.daily_calorie_target
     diet_method, diet_recommendation = generate_diet_recommendation(profile, bmi_category or "normal")
+    advanced = generate_advanced_suggestions(profile, bmi_category or "normal", recommended_calories)
     
     return ProfileWithRecommendation(
         **profile.__dict__,
@@ -245,7 +452,8 @@ def create_profile(user_id: int, profile_data: ProfileCreate, db: Session = Depe
         bmr=bmr,
         recommended_calories=recommended_calories,
         diet_recommendation=diet_recommendation,
-        diet_method=diet_method
+        diet_method=diet_method,
+        advanced_suggestions=advanced
     )
 
 
@@ -263,6 +471,7 @@ def get_profile(user_id: int, db: Session = Depends(get_db)):
     bmi, bmi_category = calculate_bmi(profile.height, profile.weight)
     bmr = calculate_bmr(profile)
     diet_method, diet_recommendation = generate_diet_recommendation(profile, bmi_category or "normal")
+    advanced = generate_advanced_suggestions(profile, bmi_category or "normal", profile.daily_calorie_target or 2000)
     
     return ProfileWithRecommendation(
         **profile.__dict__,
@@ -271,7 +480,8 @@ def get_profile(user_id: int, db: Session = Depends(get_db)):
         bmr=bmr,
         recommended_calories=profile.daily_calorie_target,
         diet_recommendation=diet_recommendation,
-        diet_method=diet_method
+        diet_method=diet_method,
+        advanced_suggestions=advanced
     )
 
 
@@ -281,17 +491,6 @@ def update_profile(user_id: int, profile_data: ProfileCreate, db: Session = Depe
     return create_profile(user_id, profile_data, db)
 
 
-@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_profile(user_id: int, db: Session = Depends(get_db)):
-    """Delete user health profile"""
-    profile = db.query(UserProfile).filter(UserProfile.user_id == user_id).first()
-    if not profile:
-        raise HTTPException(status_code=404, detail="Profile not found")
-    
-    user = db.query(User).filter(User.id == user_id).first()
-    if user:
-        user.profile_completed = False
-    
-    db.delete(profile)
-    db.commit()
-    return None
+# DELETE endpoint removed - profile data should persist and cannot be deleted
+# If user wants to reset profile, they should update it with new values instead
+

@@ -6,6 +6,7 @@ import { requireAuth, getUserId, getLang } from '../auth.js';
 import { t } from '../i18n.js';
 import { showToast } from '../main.js';
 import { renderNavbar, initNavbar } from '../components/navbar.js';
+import { renderSidebar, initSidebar } from '../components/sidebar.js';
 
 const API_BASE = '/api';
 
@@ -14,8 +15,11 @@ export function renderProfilePage() {
     const lang = getLang();
 
     return `
-        ${renderNavbar('profile')}
-        <main class="profile-page">
+        <div class="app-layout">
+            ${renderSidebar('profile')}
+            <div class="main-content">
+                ${renderNavbar('profile')}
+                <main class="profile-page">
             <header class="profile-header">
                 <h1 class="profile-title">👤 ${lang === 'tr' ? 'Kullanıcı Profili' : 'User Profile'}</h1>
                 <p class="profile-subtitle">${lang === 'tr' ? 'Kişiselleştirilmiş öneriler için profilinizi tamamlayın' : 'Complete your profile for personalized recommendations'}</p>
@@ -90,16 +94,16 @@ export function renderProfilePage() {
                         <form id="profile-form">
                             <div class="form-grid">
                                 <div class="form-group">
-                                    <label class="form-label">${t('profile.height')} (cm)</label>
-                                    <input type="number" id="height" class="form-input" placeholder="170" min="100" max="250">
+                                    <label class="form-label">${t('profile.height')} (cm) *</label>
+                                    <input type="number" id="height" class="form-input" placeholder="170" min="100" max="250" required>
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label">${t('profile.weight')} (kg)</label>
-                                    <input type="number" id="weight" class="form-input" placeholder="70" min="30" max="300">
+                                    <label class="form-label">${t('profile.weight')} (kg) *</label>
+                                    <input type="number" id="weight" class="form-input" placeholder="70" min="30" max="300" required>
                                 </div>
                                 <div class="form-group">
-                                    <label class="form-label">${t('profile.age')}</label>
-                                    <input type="number" id="age" class="form-input" placeholder="25" min="10" max="120">
+                                    <label class="form-label">${t('profile.age')} *</label>
+                                    <input type="number" id="age" class="form-input" placeholder="25" min="10" max="120" required>
                                 </div>
                                 <div class="form-group">
                                     <label class="form-label">${t('profile.gender')}</label>
@@ -143,7 +147,9 @@ export function renderProfilePage() {
                     </div>
                 </div>
             </div>
-        </main>
+                </main>
+            </div>
+        </div>
     `;
 }
 
@@ -152,7 +158,8 @@ export function initProfilePage() {
     if (!userId) return;
     const lang = getLang();
 
-    initNavbar(); // Use shared navbar initialization
+    initNavbar();
+    initSidebar();
 
     // Load existing profile
     loadProfile(userId);

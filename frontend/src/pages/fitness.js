@@ -6,6 +6,7 @@ import { requireAuth, getLang } from '../auth.js';
 import { t } from '../i18n.js';
 import { exercises, exerciseCategories, getExercisesByCategory, getTodayWorkout, getRandomMotivation, getExerciseById } from '../fitness_data.js';
 import { renderNavbar, initNavbar } from '../components/navbar.js';
+import { renderSidebar, initSidebar } from '../components/sidebar.js';
 
 let currentCategory = 'all';
 
@@ -16,8 +17,11 @@ export function renderFitnessPage() {
     const motivation = getRandomMotivation(lang);
 
     return `
-        ${renderNavbar('fitness')}
-        <main class="fitness-page">
+        <div class="app-layout">
+            ${renderSidebar('fitness')}
+            <div class="main-content">
+                ${renderNavbar('fitness')}
+                <main class="fitness-page">
             <header class="fitness-header">
                 <h1 class="fitness-title">🏋️ ${t('fitness.title')}</h1>
                 <p class="fitness-subtitle">${t('fitness.subtitle')}</p>
@@ -56,14 +60,16 @@ export function renderFitnessPage() {
             <!-- Exercise Grid -->
             <div id="exercises-grid" class="exercises-grid"></div>
             
-            <!-- Exercise Modal -->
             <div id="exercise-modal" class="modal-overlay hidden"></div>
-        </main>
+                </main>
+            </div>
+        </div>
     `;
 }
 
 export function initFitnessPage() {
-    initNavbar(); // Use shared navbar initialization
+    initNavbar();
+    initSidebar();
 
     document.querySelectorAll('.category-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -129,8 +135,18 @@ function openExerciseModal(id) {
     const videoId = extractVideoId(ex.youtube);
     const hasValidVideo = videoId && videoId.length === 11;
 
-    // No video - show exercise illustration placeholder
-    const exerciseSection = `
+    // Show video if available, otherwise show exercise illustration placeholder
+    const exerciseSection = hasValidVideo ? `
+        <div class="exercise-video" style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:12px;background:#000;">
+            <iframe 
+                src="https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1" 
+                style="position:absolute;top:0;left:0;width:100%;height:100%;border:none;"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                allowfullscreen
+                loading="lazy"
+            ></iframe>
+        </div>
+    ` : `
         <div class="exercise-illustration" style="background:linear-gradient(135deg,var(--primary),var(--secondary));padding:2rem;text-align:center;border-radius:12px;color:white;">
             <div style="font-size:4rem;margin-bottom:0.5rem;">${exerciseCategories[ex.category]?.icon || '🏋️'}</div>
             <h3 style="margin:0;font-size:1.5rem;">${lang === 'tr' ? ex.nameTr : ex.nameEn}</h3>

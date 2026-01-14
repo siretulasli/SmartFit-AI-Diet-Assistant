@@ -394,11 +394,13 @@ async def analyze_image(file: UploadFile = File(...)):
 
 
 @router.post("/vision/analyze/{user_id}", response_model=VisionResponse)
-async def analyze_and_log(user_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)):
+async def analyze_and_classify(user_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)):
     """
-    Upload image, analyze for foods, and log detected items as meals.
+    Upload image and classify food category.
     """
     from vision import save_and_analyze
+    
+    print(f"📷 Vision API called for user {user_id}, file: {file.filename}")
     
     # Verify user exists
     user = db.query(User).filter(User.id == user_id).first()
@@ -408,33 +410,40 @@ async def analyze_and_log(user_id: int, file: UploadFile = File(...), db: Sessio
     # Validate file type
     allowed_types = ["image/jpeg", "image/png", "image/jpg", "image/webp"]
     if file.content_type not in allowed_types:
-        raise HTTPException(status_code=400, detail=f"Invalid file type")
+        raise HTTPException(status_code=400, detail=f"Invalid file type: {file.content_type}")
     
-    # Read and validate size
-    contents = await file.read()
-    if len(contents) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="File too large. Maximum 10MB")
-    
-    # Analyze image
-    result = save_and_analyze(contents, file.filename, UPLOAD_DIR)
-    
-    # Log detected foods as meals
-    logged_items = []
-    for food in result['detected_foods']:
-        meal = Meal(
-            user_id=user_id,
-            food_name=food['name'].title(),
-            calories=food['calories']
+    try:
+        # Read and validate size
+        contents = await file.read()
+        print(f"📷 File size: {len(contents)} bytes")
+        
+        if len(contents) > 10 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="File too large. Maximum 10MB")
+        
+        # Classify food category
+        result = save_and_analyze(contents, file.filename, UPLOAD_DIR)
+        print(f"📷 Classification result: {result}")
+        
+        return VisionResponse(
+            success=result.get('success', False),
+            message=result.get('message', 'Analysis complete'),
+            detected_category=result.get('detected_category', 'unknown'),
+            confidence=result.get('confidence', 0.0),
+            image_used_as_support=True,
+            detected_items=[],
+            filename=os.path.basename(result.get('saved_path', ''))
         )
-        db.add(meal)
-        logged_items.append(f"{food['name']} ({food['calories']} cal)")
-    
-    db.commit()
-    
-    return VisionResponse(
-        success=True,
-        message=f"Detected and logged {len(logged_items)} food items. Total: {result['total_estimated_calories']} cal",
-        detected_items=logged_items,
-        filename=os.path.basename(result.get('saved_path', ''))
-    )
+    except Exception as e:
+        print(f"❌ Vision API error: {e}")
+        import traceback
+        traceback.print_exc()
+        return VisionResponse(
+            success=False,
+            message=f"Image analysis error: {str(e)}",
+            detected_category="unknown",
+            confidence=0.0,
+            image_used_as_support=True,
+            detected_items=[],
+            filename=""
+        )
 

@@ -5,6 +5,9 @@
 import { requireAuth, getUserId, getUserName, logout, getLang } from '../auth.js';
 import { t } from '../i18n.js';
 import { showToast } from '../main.js';
+import { renderNavbar, initNavbar } from '../components/navbar.js';
+import { renderSidebar, initSidebar } from '../components/sidebar.js';
+import { authAPI } from '../api.js';
 
 const API_BASE = '/api';
 
@@ -14,24 +17,11 @@ export function renderSettingsPage() {
     const lang = getLang();
 
     return `
-        <nav class="navbar">
-            <div class="navbar-container">
-                <a href="#/dashboard" class="navbar-brand"><div class="navbar-logo">🏋️</div><span class="navbar-title">SmartFit</span></a>
-                <div class="navbar-nav">
-                    <a href="#/dashboard" class="nav-link">${t('nav.dashboard')}</a>
-                    <a href="#/chat" class="nav-link">${t('nav.chat')}</a>
-                    <a href="#/recipes" class="nav-link">${t('nav.recipes')}</a>
-                    <a href="#/fitness" class="nav-link">${t('nav.fitness')}</a>
-                </div>
-                <div class="navbar-user">
-                    <div class="lang-switch"><button class="lang-btn ${lang === 'en' ? 'active' : ''}" data-lang="en">EN</button><button class="lang-btn ${lang === 'tr' ? 'active' : ''}" data-lang="tr">TR</button></div>
-                    <a href="#/settings" class="btn btn-ghost active" title="${t('nav.settings')}">⚙️</a>
-                    <span class="user-name">${userName}</span>
-                    <button id="logout-btn" class="btn btn-ghost">${t('nav.logout')}</button>
-                </div>
-            </div>
-        </nav>
-        <main class="settings-page">
+        <div class="app-layout">
+            ${renderSidebar('settings')}
+            <div class="main-content">
+                ${renderNavbar('settings')}
+                <main class="settings-page">
             <header class="settings-header">
                 <h1 class="settings-title">⚙️ ${t('settings.title')}</h1>
                 <p class="settings-subtitle">${t('settings.subtitle')}</p>
@@ -57,8 +47,35 @@ export function renderSettingsPage() {
                         <div class="loading-spinner">⏳ ${t('common.loading')}...</div>
                     </div>
                 </div>
+                
+                <!-- Password Change Card -->
+                <div class="card" id="password-card" style="margin-top:1.5rem;">
+                    <div class="card-header">
+                        <h2 class="card-title">🔐 ${t('settings.changePassword')}</h2>
+                    </div>
+                    <div class="card-body">
+                        <form id="password-change-form">
+                            <div class="form-group">
+                                <label class="form-label">${t('settings.currentPassword')}</label>
+                                <input type="password" id="current-password" class="form-input" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">${t('settings.newPassword')}</label>
+                                <input type="password" id="new-password" class="form-input" minlength="6" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">${t('settings.confirmNewPassword')}</label>
+                                <input type="password" id="confirm-password" class="form-input" minlength="6" required>
+                            </div>
+                            <div id="password-error" class="form-error hidden"></div>
+                            <button type="submit" class="btn btn-primary btn-block" id="change-password-btn">${t('settings.changePassword')}</button>
+                        </form>
+                    </div>
+                </div>
             </div>
-        </main>
+                </main>
+            </div>
+        </div>
         
         <!-- Edit Profile Modal -->
         <div id="edit-modal" class="modal-overlay hidden"></div>
@@ -69,9 +86,11 @@ export function initSettingsPage() {
     const userId = getUserId();
     if (!userId) return;
 
-    document.getElementById('logout-btn')?.addEventListener('click', () => { logout(); showToast('Logged out', 'success'); });
+    initNavbar();
+    initSidebar();
 
     loadProfile(userId);
+    initPasswordChange(userId);
 
     document.getElementById('edit-modal')?.addEventListener('click', e => {
         if (e.target.id === 'edit-modal') closeEditModal();
@@ -281,6 +300,45 @@ async function saveProfile() {
         btn.disabled = false;
         btn.textContent = t('settings.saveChanges');
     }
+}
+
+function initPasswordChange(userId) {
+    const form = document.getElementById('password-change-form');
+    if (!form) return;
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const currentPassword = document.getElementById('current-password').value;
+        const newPassword = document.getElementById('new-password').value;
+        const confirmPassword = document.getElementById('confirm-password').value;
+        const errorDiv = document.getElementById('password-error');
+        const btn = document.getElementById('change-password-btn');
+
+        errorDiv.classList.add('hidden');
+
+        if (newPassword !== confirmPassword) {
+            errorDiv.textContent = t('settings.passwordsDoNotMatch');
+            errorDiv.classList.remove('hidden');
+            return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = '...';
+
+        try {
+            await authAPI.changePassword(userId, currentPassword, newPassword);
+            showToast(t('settings.passwordChanged'), 'success');
+            form.reset();
+        } catch (err) {
+            console.error(err);
+            errorDiv.textContent = err.message === 'Current password is incorrect' ?
+                t('settings.wrongPassword') : t('common.error');
+            errorDiv.classList.remove('hidden');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = t('settings.changePassword');
+        }
+    });
 }
 
 function closeEditModal() {
