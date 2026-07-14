@@ -1,270 +1,217 @@
-# SmartFit – Intelligent Nutrition and Fitness Tracking System
 
-A complete web-based intelligent assistant for tracking daily meals, calorie intake, and water consumption with an NLP-based chat assistant.
+SmartFit – Intelligent Nutrition and Fitness Tracking System
 
-![SmartFit Banner](https://img.shields.io/badge/SmartFit-Nutrition%20Tracker-10b981?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0id2hpdGUiIGQ9Ik0xMiAyQzYuNDggMiAyIDYuNDggMiAxMnM0LjQ4IDEwIDEwIDEwIDEwLTQuNDggMTAtMTBTMTcuNTIgMiAxMiAyem0wIDE4Yy00LjQxIDAtOC0zLjU5LTgtOHMzLjU5LTggOC04IDggMy41OSA4IDgtMy41OSA4LTggOHoiLz48L3N2Zz4=)
+SmartFit is a web-based graduation project that I developed to help users track their daily meals, calorie intake, and water consumption in a simple and structured way.
+The system focuses on practical nutrition tracking by combining rule-based natural language processing with a modern web interface.
 
-## 🌟 Features
+🌟 Project Overview
 
-- **🔐 User Authentication**: Secure registration and login with Argon2 password hashing
-- **🤖 NLP Chat Assistant**: Send natural language messages to log meals automatically
-- **🍎 Food Database**: 120+ pre-loaded foods with calorie information
-- **📊 Dashboard**: Real-time statistics on daily calories, meals, and water intake
-- **💧 Water Tracking**: Easy water intake logging with quick-add buttons
-- **📷 Vision Endpoint**: Image upload infrastructure for food detection
+Tracking daily nutrition and hydration is often difficult due to manual data entry and lack of personalized feedback.
+SmartFit addresses this problem by providing an integrated platform where users can log meals and water intake using natural language through a chat interface and monitor their progress via a dashboard.
 
-## 🛠️ Technology Stack
+This project was developed as part of a Bachelor’s Degree graduation project in Computer Engineering.
 
-### Backend
-- Python 3.12
-- FastAPI
-- SQLite
-- SQLAlchemy ORM
-- Passlib (Argon2)
-- Uvicorn
+✨ Features
 
-### Frontend
-- HTML5
-- CSS3
-- JavaScript (ES Modules)
-- Vite
+User Authentication
+Secure user registration and login with hashed passwords
 
-## 📁 Project Structure
+NLP-Based Chat Interface
+Users can log meals and water intake using natural language messages
 
-```
+Food Database
+Predefined food items with calorie information
+
+Dashboard View
+Daily statistics for calorie intake, meal history, and water consumption
+
+Water Tracking
+Quick and manual water intake logging
+
+Image Upload Infrastructure
+An endpoint prepared for image-based food analysis
+
+🛠️ Technology Stack
+Backend
+
+Python 3.12
+
+FastAPI
+
+SQLite
+
+SQLAlchemy ORM
+
+Passlib (Argon2 password hashing)
+
+Uvicorn
+
+Frontend
+
+HTML5
+
+CSS3
+
+JavaScript (ES Modules)
+
+Vite
+
+📁 Project Structure
 SmartFit/
 ├── backend/
 │   ├── main.py           # FastAPI application entry point
-│   ├── database.py       # SQLAlchemy configuration
-│   ├── models.py         # ORM models (User, Food, Meal, Water)
+│   ├── database.py       # Database configuration
+│   ├── models.py         # ORM models
 │   ├── schemas.py        # Pydantic schemas
-│   ├── auth.py           # Authentication routes
-│   ├── routes.py         # API routes (meals, water, dashboard, vision)
-│   ├── chat.py           # Chat endpoint with NLP
-│   ├── nlp.py            # NLP food extraction module
-│   ├── seed_data.py      # Food database seeding
-│   └── requirements.txt  # Python dependencies
+│   ├── auth.py           # Authentication logic
+│   ├── routes.py         # API routes
+│   ├── chat.py           # Chat endpoint
+│   ├── nlp.py            # Rule-based NLP module
+│   ├── seed_data.py      # Initial food data
+│   └── requirements.txt
 │
 ├── frontend/
-│   ├── index.html        # Main HTML entry point
-│   ├── package.json      # NPM configuration
-│   ├── vite.config.js    # Vite configuration
+│   ├── index.html
+│   ├── package.json
+│   ├── vite.config.js
 │   └── src/
-│       ├── main.js       # SPA router and app initialization
-│       ├── api.js        # API communication layer
-│       ├── auth.js       # Session management
-│       ├── styles/
-│       │   └── main.css  # Complete CSS design system
-│       └── pages/
-│           ├── login.js      # Login page
-│           ├── register.js   # Registration page
-│           ├── dashboard.js  # Dashboard with stats
-│           └── chat.js       # NLP chat interface
+│       ├── main.js       # Application initialization
+│       ├── api.js        # API communication
+│       ├── auth.js       # Authentication handling
+│       ├── main.css      # Styling
+│       ├── dashboard.js
+│       ├── chat.js
+│       ├── login.js
+│       └── register.js
 │
 └── README.md
-```
 
-## 🚀 Getting Started
+🚀 Getting Started
+Requirements
 
-### Prerequisites
+Python 3.12 or higher
 
-- Python 3.12+
-- Node.js 18+
-- npm or yarn
+Node.js 18+
 
-### Backend Setup
+npm
 
-1. Navigate to the backend directory:
-   ```bash
-   cd backend
-   ```
+Backend Setup
+cd backend
+python -m venv venv
 
-2. Create a virtual environment (recommended):
-   ```bash
-   python -m venv venv
-   
-   # Windows
-   venv\Scripts\activate
-   
-   # macOS/Linux
-   source venv/bin/activate
-   ```
 
-3. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+Activate the virtual environment:
 
-4. Run the server:
-   ```bash
-   uvicorn main:app --reload --host 0.0.0.0 --port 8000
-   ```
+# Windows
+venv\Scripts\activate
 
-   The API will be available at:
-   - API: http://localhost:8000
-   - Documentation: http://localhost:8000/docs
+# macOS / Linux
+source venv/bin/activate
 
-### Frontend Setup
 
-1. Navigate to the frontend directory:
-   ```bash
-   cd frontend
-   ```
+Install dependencies:
 
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
+pip install -r requirements.txt
 
-3. Run the development server:
-   ```bash
-   npm run dev
-   ```
 
-   The frontend will be available at: http://localhost:5173
+Run the backend server:
 
-## 📡 API Endpoints
+uvicorn main:app --reload
 
-### Authentication
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/auth/register` | Register new user |
-| POST | `/auth/login` | Login user |
-| GET | `/auth/user/{id}` | Get user by ID |
 
-### Dashboard
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/dashboard/{user_id}` | Get dashboard statistics |
+Backend will be available at:
 
-### Meals
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/meals/{user_id}` | Get all meals |
-| GET | `/meals/{user_id}/today` | Get today's meals |
-| POST | `/meals/{user_id}` | Create meal |
-| DELETE | `/meals/{meal_id}` | Delete meal |
+API: http://localhost:8000
 
-### Water
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/water/{user_id}` | Get water logs |
-| GET | `/water/{user_id}/today` | Get today's water |
-| GET | `/water/{user_id}/today/total` | Get total water today |
-| POST | `/water/{user_id}` | Add water intake |
-| DELETE | `/water/{water_id}` | Delete water entry |
+Swagger Docs: http://localhost:8000/docs
 
-### Chat
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/chat/{user_id}` | Process chat message |
-| GET | `/chat/history/{user_id}` | Get chat history |
+Frontend Setup
+cd frontend
+npm install
+npm run dev
 
-### Foods
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/foods` | Get foods database |
-| GET | `/foods/{id}` | Get food by ID |
 
-### Vision
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/vision` | Analyze food image |
-| POST | `/vision/analyze/{user_id}` | Analyze and log foods |
+Frontend will be available at:
 
-## 💬 Chat Examples
+http://localhost:5173
 
-The NLP assistant understands natural language:
+📡 API Overview
+Authentication
 
-- "I had an apple and a banana for breakfast"
-- "Just ate 2 slices of pizza for lunch"
-- "I drank a coffee and had some toast"
-- "Had a salad with chicken for dinner"
+POST /auth/register – Register a new user
 
-## 🎨 Screenshots
+POST /auth/login – User login
 
-### Login Page
-Modern, glassmorphic login interface with aurora background effect.
+Dashboard
 
-### Dashboard
-Real-time stats showing calories, water intake, and meal history.
+GET /dashboard/{user_id} – Daily statistics
 
-### Chat Interface
-Conversational UI with message bubbles, food detection, and calorie calculation.
+Meals
 
-## 📝 Database Schema
+GET /meals/{user_id} – Get meals
 
-```sql
--- Users table
-CREATE TABLE users (
-    id INTEGER PRIMARY KEY,
-    full_name VARCHAR(100) NOT NULL,
-    email VARCHAR(100) UNIQUE NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
+POST /meals/{user_id} – Add meal
 
--- Foods table (pre-populated with 120+ items)
-CREATE TABLE foods (
-    id INTEGER PRIMARY KEY,
-    name VARCHAR(100) UNIQUE NOT NULL,
-    calories FLOAT NOT NULL,
-    portion VARCHAR(50) NOT NULL
-);
+DELETE /meals/{meal_id} – Delete meal
 
--- Meals table
-CREATE TABLE meals (
-    id INTEGER PRIMARY KEY,
-    user_id INTEGER REFERENCES users(id),
-    food_name VARCHAR(100) NOT NULL,
-    calories FLOAT NOT NULL,
-    timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
+Water
 
--- Water table
-CREATE TABLE water (
-    id INTEGER PRIMARY KEY,
-    user_id INTEGER REFERENCES users(id),
-    ml INTEGER NOT NULL,
-    timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-```
+GET /water/{user_id} – Water logs
 
-## 🔐 Security
+POST /water/{user_id} – Add water intake
 
-- Passwords hashed using Argon2 (winner of Password Hashing Competition)
-- Session management via LocalStorage
-- CORS configured for development
+Chat
 
-## 🧪 Testing
+POST /chat/{user_id} – Process chat message
 
-### Test Backend Health
-```bash
-curl http://localhost:8000/health
-```
+GET /chat/history/{user_id} – Chat history
 
-### Test Registration
-```bash
-curl -X POST http://localhost:8000/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"full_name":"Test User","email":"test@example.com","password":"password123"}'
-```
+Vision
 
-### Test Chat
-```bash
-curl -X POST http://localhost:8000/chat/1 \
-  -H "Content-Type: application/json" \
-  -d '{"message":"I ate an apple and a banana"}'
-```
+POST /vision – Image upload endpoint
 
-## 📄 License
+💬 NLP Chat Examples
 
-This project was created as a graduation project.
+The system supports simple natural language inputs such as:
 
-## 👤 Author
+“I ate an apple and a banana”
 
-SmartFit Development Team
+“I drank 3 glasses of water”
 
----
+“Had chicken and rice for dinner”
 
-Made with ❤️ for a healthier lifestyle
+The NLP module extracts food names and quantities using predefined rules and pattern matching.
+
+🗄️ Database Design
+
+The system uses SQLite and consists of the following main tables:
+
+Users
+
+Foods
+
+Meals
+
+Water
+
+Food data is preloaded to simplify meal logging.
+
+🔐 Security Notes
+
+Passwords are securely hashed using Argon2
+
+Basic session handling is implemented on the client side
+
+CORS is configured for development use
+
+🎓 Project Context
+
+This project was developed as a graduation project for the Department of Computer Engineering.
+Its main goal is to demonstrate full-stack development skills and the practical use of NLP techniques in a real-world application.
+
+👤 Author
+
+Siret Ulaşlı
+Bachelor’s Degree – Computer Engineering
+
+💙 Developed as a graduation project to promote healthier daily habits.
